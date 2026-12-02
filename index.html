@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Light Control | Ganesh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef1f6;
+    --card: #ffffff;
+    --ink: #12243f;
+    --muted: #5d6b82;
+    --line: #dde3ec;
+    --navy: #12243f;
+    --amber: #f5a623;
+    --amber-soft: #fff4dc;
+    --teal: #0e8f8a;
+    --teal-soft: #dff4f2;
+    --red: #c0392b;
+    --red-soft: #fbe6e3;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Manrope", "Segoe UI", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  button, select, input { font-family: inherit; font-size: 15px; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #2f6fed; outline-offset: 2px; }
+
+  /* ---------- Header ---------- */
+  .topbar { background: var(--navy); color: #fff; }
+  .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; background: var(--amber); display: grid; place-items: center; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .brand p { margin: 0; font-size: 13px; color: #aebbd2; }
+  .conn { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.1); font-size: 14px; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #8793a8; }
+  .conn.ok .dot { background: #3ddc97; }
+  .conn.bad .dot { background: #ff7a6b; }
+  .ghost { background: rgba(255,255,255,0.12); border: 0; color: #fff; padding: 8px 14px; border-radius: 10px; font-weight: 600; }
+  .ghost:hover { background: rgba(255,255,255,0.2); }
+
+  .settings { background: #1b3253; }
+  .settings-inner { max-width: 1240px; margin: 0 auto; padding: 12px 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: #dbe5f5; }
+  .settings[hidden] { display: none; }
+  .settings input { padding: 9px 12px; border-radius: 10px; border: 0; width: 210px; }
+  .btn-light { background: #fff; color: var(--navy); border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; }
+
+  /* ---------- Layout ---------- */
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+  .card .hint { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+  .stack { display: grid; gap: 20px; }
+
+  /* ---------- Camera ---------- */
+  .cam-card { padding: 14px; }
+  .stage { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #0c1626; }
+  #video, #canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+  #video { object-fit: cover; }
+  .chips { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 3; }
+  .chip { background: rgba(10,20,36,0.72); color: #fff; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; }
+  .chip b { color: var(--amber); font-weight: 800; }
+  .start-overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(12,22,38,0.82); z-index: 4; padding: 20px; color: #fff; }
+  .start-overlay p { margin: 8px 0 18px; color: #b9c6dc; font-size: 15px; }
+  .start-overlay h3 { margin: 0; font-size: 22px; font-weight: 800; }
+  .btn-primary { background: var(--amber); color: #2a1c00; border: 0; border-radius: 12px; padding: 13px 28px; font-weight: 800; font-size: 17px; }
+  .btn-primary:hover { background: #ffb73b; }
+  .bulbs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; justify-content: center; gap: clamp(10px, 4vw, 34px); padding: 10px 8px 8px; background: rgba(10,20,36,0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .bulb { background: none; border: 0; padding: 0; text-align: center; color: #c9d4e6; }
+  .bulb svg { width: clamp(40px, 8vw, 58px); height: auto; display: block; margin: 0 auto; transition: filter 0.25s; }
+  .bulb span { display: block; font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .bulb.on { color: #ffe39a; }
+  .bulb.on svg { filter: drop-shadow(0 0 10px rgba(255,200,60,0.95)) drop-shadow(0 0 22px rgba(255,170,30,0.7)); }
+
+  /* ---------- Controls ---------- */
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 11px; padding: 10px 16px; font-weight: 700; }
+  .btn:hover { background: #f4f6fa; }
+  .btn.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .btn.solid { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn.solid:hover { background: #1d3a63; }
+  .btn.danger { color: var(--red); border-color: #efc3bd; background: var(--red-soft); }
+  .btn.mic { width: 100%; padding: 14px; font-size: 16px; }
+  .btn.mic.listening { background: var(--teal); border-color: var(--teal); color: #fff; }
+  select, .field { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .status-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 12px; color: var(--muted); font-weight: 600; }
+  .badge { padding: 3px 12px; border-radius: 999px; background: #e7ebf2; color: var(--muted); font-weight: 700; font-size: 13px; }
+  .badge.awake { background: var(--teal-soft); color: var(--teal); }
+  #heard { margin-top: 10px; min-height: 46px; padding: 10px 12px; background: #f4f6fa; border-radius: 10px; font-size: 14px; color: var(--ink); }
+
+  /* ---------- Gesture guide ---------- */
+  .guide { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .guide li { display: flex; align-items: center; gap: 10px; background: #f4f6fa; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 600; }
+  .guide .tag { min-width: 28px; height: 28px; border-radius: 8px; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+  .guide li.wide { grid-column: 1 / -1; }
+
+  /* ---------- Activity ---------- */
+  #activity { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+  #activity li { display: flex; gap: 10px; padding: 8px 10px; background: #f4f6fa; border-radius: 9px; }
+  #activity time { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 64px; }
+  #activity .empty { color: var(--muted); }
+
+  footer { max-width: 1240px; margin: 0 auto; padding: 4px 24px 30px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  #secret { background: none; border: 0; color: #b5bfd0; opacity: 0.45; font-size: 18px; padding: 2px 8px; border-radius: 8px; }
+  #secret:hover { opacity: 1; color: var(--amber); }
+
+
+  /* ---------- Live light display (only lights that are on) ---------- */
+  .anim-screen { background: #0c1626; border-radius: 12px; min-height: 200px; padding: 18px; display: grid; gap: 14px; align-items: center; justify-items: center; }
+  .anim-screen.n1 { grid-template-columns: 1fr; }
+  .anim-screen.n2, .anim-screen.n3, .anim-screen.n4 { grid-template-columns: 1fr 1fr; }
+  .anim-screen.n3 .tile:last-child { grid-column: 1 / -1; }
+  .tile { text-align: center; color: #dbe6f7; font-weight: 700; font-size: 14px; }
+  .tile svg { display: block; margin: 0 auto 6px; width: 96px; height: 96px; overflow: visible; }
+  .n1 .tile svg { width: 150px; height: 150px; }
+  .n2 .tile svg { width: 120px; height: 120px; }
+  .tile .tb { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; background: var(--amber); color: #2a1c00; font-size: 12px; font-weight: 800; }
+  .off-msg { text-align: center; color: #8fa3c2; }
+  .off-msg strong { display: block; font-size: 34px; color: #dbe6f7; letter-spacing: 0.04em; }
+  .rays { transform-origin: 50px 42px; animation: pulse 0.9s ease-in-out infinite; }
+  .blades { transform-origin: 50px 50px; animation: spin 1s linear infinite; }
+  .rip { transform-box: fill-box; transform-origin: center; animation: ripple 1.8s ease-out infinite; }
+  .bolt { animation: flash 0.7s steps(1) infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.35; transform: scale(0.93); } 50% { opacity: 1; transform: scale(1.07); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes ripple { from { transform: scale(0.15); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+  @keyframes flash { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) { .rays, .blades, .rip, .bolt { animation: none !important; } }
+
+
+  .flip { position: absolute; right: 12px; top: 12px; z-index: 5; background: rgba(10,20,36,0.72); color: #fff; border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 13px; }
+  .stage.rear #video, .stage.rear #canvas { transform: none; }
+  .chips { right: 120px; }
+  @media (max-width: 600px) {
+    .topbar-inner { padding: 10px 14px; gap: 10px; }
+    .brand p { display: none; }
+    .brand h1 { font-size: 18px; }
+    main { padding: 12px; gap: 14px; }
+    .card { padding: 14px; }
+    .guide { grid-template-columns: 1fr; }
+    .settings input { width: 100%; }
+    .anim-screen { padding: 12px; }
+  }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; padding: 16px; } .topbar-inner, .settings-inner { padding-left: 16px; padding-right: 16px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2a1c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+      </div>
+      <div>
+        <h1>Smart Light Control</h1>
+        <p>Works on your phone and your laptop</p>
+      </div>
+    </div>
+    <span class="conn" id="conn"><span class="dot"></span><span id="connText">Checking ESP32...</span></span>
+    <button class="ghost" id="settingsBtn" aria-expanded="false">ESP32 settings</button>
+  </div>
+  <div class="settings" id="settings" hidden>
+    <div class="settings-inner">
+      <label for="room">Room code (must match the ESP32 code)</label>
+      <input class="field" id="room" type="text" placeholder="ganesh-7f3a9c" value="ganesh-CHANGE-ME" autocapitalize="off" autocomplete="off">
+      <button class="btn-light" id="saveBtn">Save</button>
+      <span id="saveMsg"></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="stack">
+  <section class="card cam-card" aria-label="Camera">
+    <div class="stage" id="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <button class="flip" id="flipBtn" aria-label="Switch between front and back camera">Flip camera</button>
+      <div class="chips">
+        <span class="chip" id="handChip">Camera off</span>
+        <span class="chip">Lights asked: <b id="patChip">- - - -</b></span>
+      </div>
+      <div class="bulbs" id="bulbs" aria-label="Lights"></div>
+      <div class="start-overlay" id="startOverlay">
+        <div>
+          <h3>Start gesture and voice control</h3>
+          <p>Allow the camera and microphone when your browser asks.</p>
+          <button class="btn-primary" id="startBtn">Start camera and mic</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Live light display">
+    <h2>Live light display</h2>
+    <p class="hint">Shows an animated picture only for the lights that are on.</p>
+    <div class="anim-screen n0" id="animScreen" aria-live="polite"></div>
+  </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-label="Voice control">
+      <h2>Voice control</h2>
+      <p class="hint">Say "Ganesh" and then a command, like "Ganesh, lights on".</p>
+      <button class="btn mic" id="mic">Start listening</button>
+      <div class="row" style="margin-top:12px">
+        <select id="langSel" aria-label="Language">
+          <option value="en-IN">English (India)</option>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+        </select>
+        <label class="check"><input type="checkbox" id="wakeChk" checked> Say "Ganesh" first</label>
+      </div>
+      <div class="status-line"><span id="micState">Mic: off</span><span class="badge" id="badge">Sleeping</span></div>
+      <div id="heard">Your words will appear here.</div>
+    </section>
+
+    <section class="card" aria-label="Lights and effects">
+      <h2>Lights and effects</h2>
+      <p class="hint">Tap a bulb on the camera to switch it, or use these buttons.</p>
+      <div class="row">
+        <button class="btn solid" id="allOn">All on</button>
+        <button class="btn" id="allOff">All off</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" data-fx="sequence">Sequence</button>
+        <button class="btn" data-fx="random">Random</button>
+        <button class="btn" data-fx="blink">Blink</button>
+        <button class="btn danger" data-fx="stop">Stop</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Gesture guide">
+      <h2>Gesture guide</h2>
+      <p class="hint">Show your palm to the camera with your fingers up.</p>
+      <ul class="guide">
+        <li><span class="tag">1</span>Index finger</li>
+        <li><span class="tag">2</span>Middle finger</li>
+        <li><span class="tag">3</span>Ring finger</li>
+        <li><span class="tag">4</span>Little finger</li>
+        <li class="wide"><span class="tag">0</span>Closed fist turns everything off, open hand turns everything on</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-label="Activity">
+      <h2>Activity</h2>
+      <ul id="activity"><li class="empty">Nothing yet.</li></ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span>Built by Ganesh with ESP32 and a 4-channel relay module</span>
+  <button id="secret" aria-label="Secret party mode" title="">&#9733;</button>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<script type="module">
+import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+// ----- Settings you can change -----
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const CAM_W = IS_MOBILE ? 320 : 480, CAM_H = IS_MOBILE ? 240 : 360;   // smaller = less lag
+const DETECT_FPS = IS_MOBILE ? 10 : 15;       // hand checks per second
+const STABLE_FRAMES = IS_MOBILE ? 4 : 6;      // same gesture this many checks in a row before acting
+const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";   // free public MQTT broker
+const AWAKE_MS = 8000;             // how long it stays awake after a command
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+
+// ----- Room code (links this page to your ESP32) -----
+let room = $("room").value;
+try { room = localStorage.getItem("room") || room; } catch (e) {}
+$("room").value = room;
+$("settingsBtn").onclick = () => {
+  const box = $("settings");
+  box.hidden = !box.hidden;
+  $("settingsBtn").setAttribute("aria-expanded", String(!box.hidden));
+};
+$("saveBtn").onclick = () => {
+  room = $("room").value.trim();
+  try { localStorage.setItem("room", room); } catch (e) {}
+  $("saveMsg").textContent = "Saved " + room;
+  log("Room code set to " + room);
+  connectMqtt();
+};
+// first time: open the settings so you can type your room code
+if (room === "ganesh-CHANGE-ME") { $("settings").hidden = false; $("settingsBtn").setAttribute("aria-expanded", "true"); }
+
+// ----- Activity log -----
+function log(text) {
+  const ul = $("activity");
+  if (ul.firstChild && ul.firstChild.className === "empty") ul.innerHTML = "";
+  const li = document.createElement("li");
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  li.innerHTML = "<time>" + t + "</time><span></span>";
+  li.lastChild.textContent = text;
+  ul.prepend(li);
+  while (ul.children.length > 6) ul.removeChild(ul.lastChild);
+}
+
+// ----- Lights state and ESP32 calls -----
+let current = "0000";    // what the lights are doing now
+let lastSent = "";       // last pattern sent by a gesture
+let shown = "";
+
+function bulbSvg(on) {
+  const glass = on ? "#ffd75e" : "#4a5a75";
+  const edge = on ? "#fff3b8" : "#8798b4";
+  const fil = on ? "#c77800" : "#9aabc6";
+  return `<svg viewBox="0 0 64 92" aria-hidden="true">
+    <circle cx="32" cy="32" r="22" fill="${glass}" stroke="${edge}" stroke-width="2"/>
+    <ellipse cx="24" cy="22" rx="6" ry="9" fill="#fff" opacity="${on ? 0.5 : 0.18}" transform="rotate(-25 24 22)"/>
+    <path d="M24 56h16l-3 8H27z" fill="${on ? "#f2b705" : "#4a5a75"}" stroke="${edge}" stroke-width="1.6"/>
+    <path d="M25 34l3.5 7 3.5-9 3.5 9 3.5-7" fill="none" stroke="${fil}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="26" y="64" width="12" height="10" rx="2" fill="#aab3c2"/>
+    <rect x="27" y="74" width="10" height="6" rx="2.5" fill="#7b8596"/>
+  </svg>`;
+}
+// ----- Animated pictures for the lights that are on -----
+function iconSvg(i) {
+  if (i === 0) {   // bulb with pulsing rays
+    let rays = "";
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      if (Math.sin(a) > 0.6) continue;
+      rays += `<line x1="${(50 + Math.cos(a) * 30).toFixed(1)}" y1="${(42 + Math.sin(a) * 30).toFixed(1)}" x2="${(50 + Math.cos(a) * 40).toFixed(1)}" y2="${(42 + Math.sin(a) * 40).toFixed(1)}"/>`;
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="rays" stroke="#ffd75e" stroke-width="4" stroke-linecap="round">${rays}</g>
+      <circle cx="50" cy="42" r="21" fill="#ffd75e"/><rect x="41" y="66" width="18" height="6" rx="2" fill="#aab3c2"/><rect x="43" y="73" width="14" height="8" rx="3" fill="#7b8596"/></svg>`;
+  }
+  if (i === 1) {   // spinning fan
+    const blade = (r) => `<path d="M50 50 L50 12 Q74 20 60 46 Z" transform="rotate(${r} 50 50)" fill="#7be0c3"/>`;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#7be0c3" stroke-width="3"/>
+      <g class="blades">${blade(0)}${blade(120)}${blade(240)}</g><circle cx="50" cy="50" r="6" fill="#dffaf1"/></svg>`;
+  }
+  if (i === 2) {   // spreading ripples
+    const ring = (d) => `<circle class="rip" cx="50" cy="50" r="42" fill="none" stroke="#5fd6ff" stroke-width="3" style="animation-delay:${d}s"/>`;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${ring(0)}${ring(0.6)}${ring(1.2)}<circle cx="50" cy="50" r="6" fill="#bfeeff"/></svg>`;
+  }
+  // flashing bolt
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="bolt" points="58,6 28,54 47,54 40,94 74,40 53,40" fill="#ffb02e"/></svg>`;
+}
+let animShown = "";
+function renderAnim(p) {
+  if (p === animShown) return;
+  animShown = p;
+  const on = [0, 1, 2, 3].filter((i) => p[i] === "1");
+  const box = $("animScreen");
+  box.className = "anim-screen n" + on.length;
+  if (on.length === 0) {
+    box.innerHTML = '<div class="off-msg"><strong>OFF</strong>No lights on</div>';
+    return;
+  }
+  box.innerHTML = on.map((i) => `<div class="tile">${iconSvg(i)}Light ${i + 1}<span class="tb">ON</span></div>`).join("");
+}
+
+function renderBulbs(p) {
+  renderAnim(p);
+  if (p === shown) return;
+  shown = p;
+  $("bulbs").innerHTML = [0, 1, 2, 3].map((i) => {
+    const on = p[i] === "1";
+    return `<button class="bulb ${on ? "on" : ""}" data-i="${i}" aria-label="Light ${i + 1} is ${on ? "on" : "off"}. Click to switch.">${bulbSvg(on)}<span>Light ${i + 1}</span></button>`;
+  }).join("");
+  $("bulbs").querySelectorAll(".bulb").forEach((b) => b.onclick = () => {
+    const arr = current.split("");
+    const i = +b.dataset.i;
+    arr[i] = arr[i] === "1" ? "0" : "1";
+    manualSet(arr.join(""), "Light " + (i + 1) + (arr[i] === "1" ? " on" : " off") + " (tap)");
+  });
+}
+renderBulbs("0000");
+
+function send(msg) {
+  if (client && client.connected) client.publish(room + "/cmd", msg);
+  else log("Not connected yet. Check the internet and the room code.");
+}
+function gestureSend(p) {
+  if (p === lastSent) return;
+  lastSent = p; current = p; renderBulbs(p);
+  log("Gesture: " + describe(p));
+  send("set:" + p);
+}
+function manualSet(p, why) {
+  lastSent = ""; current = p; renderBulbs(p);
+  if (why) log(why);
+  send("set:" + p);
+}
+function runEffect(name, why) {
+  lastSent = "";
+  log(why || ("Effect: " + name));
+  send("fx:" + name);
+}
+function describe(p) {
+  if (p === "0000") return "all lights off";
+  if (p === "1111") return "all lights on";
+  return "light " + p.split("").map((v, i) => v === "1" ? i + 1 : "").filter(Boolean).join(", ");
+}
+
+// ----- Connection to the ESP32 through the internet (MQTT) -----
+let client = null, espOnline = false, brokerOk = false;
+function setConn() {
+  const c = $("conn");
+  if (brokerOk && espOnline) { c.className = "conn ok"; $("connText").textContent = "ESP32 connected"; }
+  else if (brokerOk) { c.className = "conn bad"; $("connText").textContent = "Waiting for ESP32"; }
+  else { c.className = "conn bad"; $("connText").textContent = "No internet"; }
+}
+function connectMqtt() {
+  if (client) { try { client.end(true); } catch (e) {} client = null; }
+  brokerOk = false; espOnline = false; setConn();
+  if (typeof mqtt === "undefined") { log("MQTT library did not load. Check the internet."); return; }
+  client = mqtt.connect(BROKER_URL, { reconnectPeriod: 3000, clientId: "web-" + Math.random().toString(16).slice(2, 10) });
+  client.on("connect", () => {
+    brokerOk = true; setConn();
+    client.subscribe([room + "/status", room + "/online"]);
+  });
+  client.on("close", () => { brokerOk = false; setConn(); });
+  client.on("message", (topic, payload) => {
+    const t = payload.toString().trim();
+    if (topic === room + "/online") { espOnline = (t === "1"); setConn(); }
+    else if (topic === room + "/status" && /^[01]{4}$/.test(t)) { current = t; renderBulbs(t); }
+  });
+}
+connectMqtt();
+
+// ----- Buttons -----
+$("allOn").onclick = () => manualSet("1111", "All lights on (button)");
+$("allOff").onclick = () => manualSet("0000", "All lights off (button)");
+document.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => runEffect(b.dataset.fx));
+$("secret").onclick = () => runEffect("party", "Party mode");
+
+// ----- Wake word and voice commands -----
+const WAKE = /\b(ganesh|ganesha|ganes|genesh|ganash|ganish)\b/;
+let awakeUntil = 0;
+const badge = $("badge"), heard = $("heard"), micState = $("micState"), micBtn = $("mic"), wakeChk = $("wakeChk"), langSel = $("langSel");
+
+function setAwake() {
+  awakeUntil = Date.now() + AWAKE_MS;
+  badge.textContent = "Awake";
+  badge.className = "badge awake";
+}
+setInterval(() => {
+  if (Date.now() > awakeUntil) {
+    badge.className = "badge";
+    badge.textContent = wakeChk.checked ? "Sleeping" : "Always listening";
+  }
+}, 400);
+
+function wordToNum(w) {
+  const m = { one:1, won:1, "1":1, two:2, to:2, too:2, "2":2, three:3, "3":3, four:4, for:4, "4":4 };
+  return m[w] || 0;
+}
+function normalise(t) {
+  t = t.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
+  t = t.replace(/\blight's\b/g, "lights");
+  t = t.replace(/\blights? of\b/g, "lights off");
+  t = t.replace(/\bturn of\b/g, "turn off");
+  return t;
+}
+function parseCommand(text) {
+  if (/\bparty\b/.test(text)) return { fx: "party" };
+  if (/\bsequence\b|\bsequins\b|\bchase\b/.test(text)) return { fx: "sequence" };
+  if (/\brandom\b/.test(text)) return { fx: "random" };
+  if (/\bblink|\bblank|\bflash/.test(text)) return { fx: "blink" };
+  if (/\bstop\b|\bcancel\b/.test(text)) return { fx: "stop" };
+
+  const on = /\bon\b/.test(text), off = /\boff\b/.test(text);
+  if (!on && !off) return null;
+  const val = off ? "0" : "1";
+  const m = text.match(/\blights?\s+(one|won|two|to|too|three|four|for|[1-4])\b/);
+  if (m) {
+    const n = wordToNum(m[1]);
+    if (n) { const arr = current.split(""); arr[n - 1] = val; return { set: arr.join("") }; }
+  }
+  return { set: val.repeat(4) };
+}
+function processSpeech(alts, isFinal) {
+  const texts = alts.map(normalise);
+  const first = texts[0];
+  if (!isFinal) heard.textContent = "Hearing: " + first;
+
+  const hasWake = texts.some((t) => WAKE.test(t));
+  const awake = Date.now() < awakeUntil;
+  if (wakeChk.checked && !hasWake && !awake) {
+    if (isFinal) heard.textContent = 'Heard "' + first + '". Say "Ganesh" first.';
+    return;
+  }
+  if (hasWake) setAwake();
+  if (!isFinal) return;
+
+  let chosen = null, cmd = null;
+  for (const t of texts) {
+    const c = t.replace(WAKE, "").trim();
+    const parsed = parseCommand(c);
+    if (parsed) { chosen = c; cmd = parsed; break; }
+  }
+  if (!cmd) {
+    const c = first.replace(WAKE, "").trim();
+    heard.textContent = c ? 'Heard "' + c + '". That is not a command.' : "Ganesh is here. Say a command.";
+    return;
+  }
+  setAwake();
+  heard.textContent = 'Heard "' + chosen + '"';
+  if (cmd.fx) runEffect(cmd.fx, 'Voice: "' + chosen + '"');
+  else manualSet(cmd.set, 'Voice: "' + chosen + '"');
+}
+
+// ----- Microphone -----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, restartTimer = null, errorCount = 0;
+
+function micHint(code) {
+  if (code === "not-allowed" || code === "service-not-allowed")
+    return "Microphone blocked. Click the lock icon next to the address bar, allow Microphone, then refresh. Use http://localhost.";
+  if (code === "network") return "No internet. Chrome needs internet to understand speech.";
+  if (code === "audio-capture") return "No microphone found. Check the mic in Windows Sound settings.";
+  return "Mic error: " + code;
+}
+function setMicUi(on) {
+  micBtn.classList.toggle("listening", on);
+  micBtn.textContent = on ? "Listening... tap to stop" : "Start listening";
+}
+function createRecognizer() {
+  const r = new SR();
+  r.continuous = true;
+  r.interimResults = true;
+  r.maxAlternatives = 3;
+  r.lang = langSel.value;
+  r.onstart = () => { micState.textContent = "Mic: listening"; };
+  r.onspeechstart = () => { micState.textContent = "Mic: hearing you"; };
+  r.onspeechend = () => { micState.textContent = "Mic: listening"; };
+  r.onresult = (e) => {
+    errorCount = 0;
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      const alts = [];
+      for (let k = 0; k < res.length; k++) alts.push(res[k].transcript);
+      processSpeech(alts, res.isFinal);
+    }
+  };
+  r.onerror = (e) => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    heard.textContent = micHint(e.error);
+    errorCount++;
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") stopMic();
+  };
+  r.onend = () => {
+    if (!listening) { micState.textContent = "Mic: off"; return; }
+    micState.textContent = "Mic: restarting";
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(openMic, errorCount > 3 ? 2000 : 300);
+  };
+  return r;
+}
+function openMic() {
+  if (!listening) return;
+  rec = createRecognizer();
+  try { rec.start(); } catch (e) { restartTimer = setTimeout(openMic, 1000); }
+}
+function startMic() {
+  if (!SR || listening) return;
+  listening = true; setMicUi(true); openMic();
+}
+function stopMic() {
+  listening = false;
+  clearTimeout(restartTimer);
+  if (rec) { try { rec.abort(); } catch (e) {} }
+  setMicUi(false);
+  micState.textContent = "Mic: off";
+}
+if (!SR) {
+  micBtn.disabled = true;
+  heard.textContent = "Voice control needs Chrome or Edge.";
+}
+micBtn.onclick = () => { listening ? stopMic() : startMic(); };
+langSel.onchange = () => { if (listening) { stopMic(); startMic(); } };
+
+// ----- Camera and hand gestures -----
+let handLandmarker = null, camStarted = false, loopRunning = false, facing = "user", camStream = null;
+let lastPat = null, stableFrames = 0, lastDetect = 0;
+
+function camHint(err) {
+  if (err.name === "NotAllowedError") return "Camera blocked. Click the lock icon next to the address bar, allow Camera, then refresh.";
+  if (err.name === "NotFoundError") return "No camera found on this laptop.";
+  if (err.name === "NotReadableError") return "Camera is in use by another app. Close it and refresh.";
+  return "Camera or model error: " + err.message;
+}
+
+// Each finger controls its own light: index = 1, middle = 2, ring = 3, pinky = 4.
+function fingerPattern(lm) {
+  const tips = [8, 12, 16, 20], pips = [6, 10, 14, 18];
+  let p = "";
+  for (let i = 0; i < 4; i++) p += (lm[tips[i]].y < lm[pips[i]].y) ? "1" : "0";
+  return p;
+}
+
+function drawHand(lm) {
+  const links = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+                 [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  ctx.strokeStyle = "#5fd6ff"; ctx.lineWidth = 2;
+  for (const [a, b] of links) {
+    ctx.beginPath();
+    ctx.moveTo(lm[a].x * canvas.width, lm[a].y * canvas.height);
+    ctx.lineTo(lm[b].x * canvas.width, lm[b].y * canvas.height);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#f5a623";
+  for (const p of lm) {
+    ctx.beginPath();
+    ctx.arc(p.x * canvas.width, p.y * canvas.height, 3.5, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+
+async function startCamera() {
+  if (camStarted) return;
+  camStarted = true;
+  try {
+    $("handChip").textContent = "Starting camera...";
+    if (camStream) camStream.getTracks().forEach((t) => t.stop());
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: CAM_W }, height: { ideal: CAM_H }, frameRate: { ideal: 24 } }
+    });
+    video.srcObject = camStream;
+    await video.play();
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    $("stage").style.aspectRatio = video.videoWidth + " / " + video.videoHeight;   // fits phones held upright
+    $("stage").classList.toggle("rear", facing === "environment");
+    $("startOverlay").style.display = "none";
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen"); } catch (e) {}   // keep the screen awake
+
+    if (!handLandmarker) {
+      $("handChip").textContent = "Loading hand model...";
+      const fileset = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      const make = (delegate) => HandLandmarker.createFromOptions(fileset, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      });
+      try { handLandmarker = await make("GPU"); } catch (e) { handLandmarker = await make("CPU"); }
+    }
+
+    $("handChip").textContent = "Show your hand";
+    log("Camera ready");
+    if (!loopRunning) { loopRunning = true; loop(); }
+  } catch (err) {
+    camStarted = false;
+    $("handChip").textContent = camHint(err);
+    $("startOverlay").style.display = "";
+  }
+}
+
+$("flipBtn").onclick = () => {
+  facing = facing === "user" ? "environment" : "user";
+  camStarted = false;
+  startCamera();
+};
+
+function loop() {
+  const now = performance.now();
+  if (now - lastDetect >= 1000 / DETECT_FPS && video.readyState >= 2) {
+    lastDetect = now;
+    const result = handLandmarker.detectForVideo(video, now);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (result.landmarks && result.landmarks.length > 0) {
+      const lm = result.landmarks[0];
+      drawHand(lm);
+      const pat = fingerPattern(lm);
+
+      if (pat === lastPat) stableFrames++; else { lastPat = pat; stableFrames = 1; }
+      $("handChip").textContent = "Hand detected";
+      $("patChip").textContent = pat.split("").map((v, i) => v === "1" ? (i + 1) : "-").join(" ");
+      if (stableFrames === STABLE_FRAMES) gestureSend(pat);
+    } else {
+      $("handChip").textContent = "No hand detected";
+      $("patChip").textContent = "- - - -";
+      lastPat = null;
+      stableFrames = 0;
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+// ----- Start everything -----
+function startAll() { startCamera(); startMic(); }
+$("startBtn").onclick = startAll;
+
+// Try to start by itself (works if the browser already remembers your permission)
+startAll();
+// If the browser needed a click first, the first click or key press anywhere starts the mic
+const firstTouch = () => { startMic(); startCamera(); };
+document.addEventListener("click", firstTouch, { once: true });
+document.addEventListener("keydown", firstTouch, { once: true });
+</script>
+</body>
+</html>
